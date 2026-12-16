@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contribution Topology · Kristian de France</title>
+  <meta name="description" content="A year of real GitHub contributions rendered as a procedural point-cloud terrain." />
+  <meta name="theme-color" content="#090909" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='4' width='8' height='8' fill='%23d96b35'/%3E%3C/svg%3E" />
+  <style>
+    @font-face { font-family: 'JBM'; src: url('./fonts/jetbrains-mono-400.woff2') format('woff2'); font-display: block; }
+    :root { --ground: #090909; --text: #f0eee8; --muted: #8f877e; --signal: #d96b35; --rule: rgba(198, 178, 158, 0.22); }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; background: var(--ground); color: var(--text); overflow: hidden; }
+    body { font: 12px/1.4 'JBM', Consolas, monospace; letter-spacing: 0.14em; }
+    #terrain { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+    .label { position: fixed; color: var(--muted); text-transform: uppercase; pointer-events: none; white-space: nowrap; }
+    .label b { color: var(--signal); font-weight: 400; }
+    #title { top: 22px; left: 28px; }
+    #stats { bottom: 22px; left: 28px; }
+    #brand { bottom: 22px; right: 28px; }
+    #hint { top: 22px; right: 28px; }
+    #tip {
+      position: fixed; left: 0; top: 0; padding: 5px 9px; pointer-events: none; white-space: nowrap;
+      background: rgba(9, 9, 9, 0.82); border: 1px solid var(--rule); color: var(--text); letter-spacing: 0.08em;
+    }
+    #fallback { display: none; position: fixed; inset: 0; }
+    #fallback img { width: 100%; height: 100%; object-fit: cover; }
+    #fallback-note { position: fixed; top: 46px; left: 28px; color: var(--muted); }
+    body.fallback #terrain { display: none; }
+    body.fallback #fallback { display: block; }
+    /* Export frames: caption only, no interactive hints. */
+    body.export #hint, body.export #tip { display: none; }
+    body.export .label { font-size: 13px; }
+    @media (max-width: 700px) {
+      body { font-size: 10px; letter-spacing: 0.1em; }
+      #hint { display: none; }
+      #title { top: 14px; left: 14px; right: 14px; white-space: normal; } #stats { bottom: 14px; left: 14px; white-space: normal; max-width: 70vw; } #brand { bottom: 14px; right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="terrain" aria-label="Point-cloud terrain built from a year of GitHub contributions. Higher ground means more contributions that day."></canvas>
+  <p id="title" class="label"><b>[</b> CONTRIBUTION TOPOLOGY // ENGINEERING ACTIVITY FIELD <b>]</b></p>
+  <p id="hint" class="label">HOVER THE TERRAIN FOR A DAY</p>
+  <p id="stats" class="label"></p>
+  <p id="brand" class="label">KDFR.NZ <b>→</b></p>
+  <div id="tip" hidden></div>
+  <div id="fallback">
+    <img src="./topology.png" alt="Contribution topology, pre-rendered." />
+    <p id="fallback-note" class="label"></p>
+  </div>
+  <noscript><p class="label" style="top:46px;left:28px">This view needs JavaScript and WebGL.</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

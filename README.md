@@ -47,11 +47,19 @@ Mostly engine systems, gameplay, AI and performance.
 
 <img src="./assets/h-activity.svg" width="100%" alt="04 Activity" />
 
+<a href="https://kristiandfrance.github.io/kristiandFrance/">
+  <img src="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/topology/topology.webp" width="100%" alt="Contribution topology: a year of my real GitHub contributions rendered as a copper point-cloud terrain. Peaks are busy days, valleys are quiet ones." />
+</a>
+
+<p align="center"><sub><code>CONTRIBUTION TOPOLOGY // ENGINEERING ACTIVITY FIELD</code> &nbsp;·&nbsp; <a href="https://kristiandfrance.github.io/kristiandFrance/">explore it in 3D</a></sub></p>
+
+<!-- SNAKE: kept until the topology image above is confirmed live; delete this block after. -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-light.svg" />
   <img src="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-dark.svg" width="100%" alt="A snake eating my contribution graph" />
 </picture>
+<!-- /SNAKE -->
 
 <br />
 

@@ -1,0 +1,85 @@
+# Rebuilds the contribution topology from real GitHub data every day:
+#   1. fetch the contribution calendar (GraphQL; token comes from secrets, never committed)
+#   2. build the interactive Three.js page
+#   3. render the README image from that same page in headless Chrome
+#   4. publish the image to the `topology` branch and the page to GitHub Pages
+name: Contribution topology
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["topology/**", ".github/workflows/topology.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: topology
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: topology
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: topology/package-lock.json
+
+      - run: npm ci
+
+      - name: Fetch contribution calendar
+        run: npm run fetch
+        env:
+          # Optional classic PAT with read:user, so private contributions you've chosen to show are counted.
+          CONTRIB_TOKEN: ${{ secrets.CONTRIB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - run: npm run build
+
+      - name: Render README image
+        run: npm run export -- out
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Collect outputs
+        run: |
+          cp out/topology.png dist/topology.png
+          mkdir -p publish
+          cp out/topology.webp out/topology.png publish/
+          cp public/contributions.json publish/contributions.json
+
+      - name: Publish image to the topology branch
+        uses: crazy-max/ghaction-github-pages@v5
+        with:
+          target_branch: topology
+          build_dir: topology/publish
+          commit_message: "Update contribution topology"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: topology/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
