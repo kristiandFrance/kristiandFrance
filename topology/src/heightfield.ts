@@ -34,19 +34,21 @@ export interface Heightfield {
 }
 
 const daysPerWeek = 7;
-const blendSigma = 0.95;
+const blendSigma = 0.72;
 const plateauWeight = 0.6;
-const blendWeight = 0.95;
+const blendWeight = 1;
 const smoothMaxK = 0.12;
 
 /**
- * Maps a raw count to 0..1 on a log curve, so one huge day can't dwarf the rest of the year.
+ * Maps a raw count to 0..1 on a square-root curve: between linear (one huge day flattens the rest)
+ * and log (busy days all look alike). Heights stay proportional in rank and visibly different:
+ * with a 58-commit max, 11 lands at ~0.45 and 25 at ~0.67.
  */
 export function HeightForCount(count: number, maxDaily: number): number {
   if (count <= 0) return 0;
-  const ceiling = Math.log1p(Math.max(maxDaily, 4));
+  const ceiling = Math.max(maxDaily, 4);
   // A small floor keeps single-commit days visible without making them hills.
-  return Math.min(1, 0.06 + 0.94 * (Math.log1p(count) / ceiling));
+  return Math.min(1, 0.05 + 0.95 * Math.sqrt(count / ceiling));
 }
 
 /**
@@ -106,19 +108,21 @@ export function BuildHeightfield(calendar: ContributionCalendar, margin = 6): He
     const d = Math.floor(gz);
     const plateau = ValueAt(w, d) * Plateau(gx - w, gz - d);
 
-    // Gaussian blend over the 5x5 neighbourhood, measured from each day's centre.
-    let blend = 0;
+    // Gaussian falloff from each neighbouring day's centre, combined with a soft maximum (an L4 norm)
+    // rather than a sum: neighbours still merge into ridges, but a day's peak stays at its own height,
+    // so the elevation of every peak is the mapped count and nothing else.
+    let blend4 = 0;
     for (let dw = -2; dw <= 2; dw++) {
       for (let dd = -2; dd <= 2; dd++) {
         const v = ValueAt(w + dw, d + dd);
         if (v === 0) continue;
         const cx = w + dw + 0.5 - gx;
         const cz = d + dd + 0.5 - gz;
-        blend += v * Math.exp(-(cx * cx + cz * cz) / twoSigmaSq);
+        const contribution = v * Math.exp(-(cx * cx + cz * cz) / twoSigmaSq);
+        blend4 += contribution * contribution * contribution * contribution;
       }
     }
-    // Saturate the blend so long active streaks form ridges rather than climbing without bound.
-    blend = 1 - Math.exp(-blend * 1.6);
+    const blend = Math.min(Math.pow(blend4, 0.25), 1);
     return SmoothMax(plateau * plateauWeight, blend * blendWeight, smoothMaxK);
   };
 
