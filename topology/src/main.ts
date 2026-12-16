@@ -75,6 +75,9 @@ function WriteCaption(calendar: ContributionCalendar): void {
  */
 function ShowFallback(reason: string): void {
   document.body.classList.add('fallback');
+  // The still is only requested when it's actually needed.
+  const still = document.querySelector<HTMLImageElement>('#fallback img');
+  if (still?.dataset.src) still.src = still.dataset.src;
   const note = document.getElementById('fallback-note');
   if (note) note.textContent = reason;
 }

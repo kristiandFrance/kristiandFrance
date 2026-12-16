@@ -5,12 +5,14 @@
  * Steps: serve dist/ locally -> open it in headless Chrome with ?export -> step the scene
  * through one seamless loop -> screenshot each frame -> encode an animated WebP plus a PNG still.
  *
+ * Encoding uses img2webp (Debian/Ubuntu package `webp`); ffmpeg with libwebp_anim is the fallback.
+ *
  * Usage: node scripts/export.mjs [outDir]   (run `npm run build` first)
  * Env:   CHROME_PATH  path to Chrome/Chromium (auto-detected on Linux, macOS and Windows)
  *        FPS, SECONDS, WIDTH, HEIGHT, QUALITY  optional overrides
  */
 import { createServer } from 'node:http';
-import { readFile, mkdir, rm, stat } from 'node:fs/promises';
+import { readFile, mkdir, rm, stat, readdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -67,11 +69,38 @@ async function ServeDist() {
 }
 
 /**
- * Runs ffmpeg with the given arguments and throws if it fails.
+ * Returns true when a command-line tool can be started.
  */
-function Ffmpeg(args) {
-  const result = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
-  if (result.status !== 0) throw new Error(`ffmpeg failed (${args.join(' ')})`);
+function HasTool(name, args) {
+  return spawnSync(name, args, { stdio: 'ignore' }).status === 0;
+}
+
+/**
+ * Runs a tool with the given arguments and throws if it fails.
+ */
+function Run(name, args) {
+  const result = spawnSync(name, args, { stdio: 'inherit' });
+  if (result.status !== 0) throw new Error(`${name} failed (exit ${result.status})`);
+}
+
+/**
+ * Encodes the numbered PNG frames into a looping lossy WebP, using whichever encoder is installed.
+ */
+async function EncodeWebP(target) {
+  const frames = (await readdir(framesDir)).filter((f) => f.endsWith('.png')).sort().map((f) => join(framesDir, f));
+  const frameMs = String(Math.round(1000 / fps));
+  if (HasTool('img2webp', ['-version'])) {
+    // Lossy at quality q keeps the point detail at a sensible size; -min_size lets frames reuse unchanged pixels.
+    Run('img2webp', ['-loop', '0', '-min_size', '-lossy', '-q', String(quality), '-m', '6', '-d', frameMs, ...frames, '-o', target]);
+    return;
+  }
+  if (HasTool('ffmpeg', ['-hide_banner', '-h', 'encoder=libwebp_anim'])) {
+    Run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(fps), '-i', join(framesDir, 'f%04d.png'),
+      '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(quality), '-compression_level', '6', '-loop', '0',
+      '-pix_fmt', 'yuv420p', target]);
+    return;
+  }
+  throw new Error('No WebP encoder found: install the `webp` package (img2webp) or ffmpeg with libwebp');
 }
 
 /**
@@ -111,10 +140,9 @@ async function Main() {
     server.close();
   }
 
-  const pattern = join(framesDir, 'f%04d.png');
-  Ffmpeg(['-framerate', String(fps), '-i', pattern, '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(quality),
-    '-compression_level', '6', '-loop', '0', '-pix_fmt', 'yuv420p', join(outDir, 'topology.webp')]);
-  Ffmpeg(['-i', join(framesDir, 'f0000.png'), '-frames:v', '1', join(outDir, 'topology.png')]);
+  await EncodeWebP(join(outDir, 'topology.webp'));
+  // The still is simply the loop's first frame.
+  await copyFile(join(framesDir, 'f0000.png'), join(outDir, 'topology.png'));
   for (const name of ['topology.webp', 'topology.png']) {
     const { size } = await stat(join(outDir, name));
     console.log(`${name}: ${(size / 1024 / 1024).toFixed(2)} MB`);

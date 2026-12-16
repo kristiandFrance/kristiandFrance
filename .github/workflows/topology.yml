@@ -39,6 +39,8 @@ jobs:
           cache-dependency-path: topology/package-lock.json
 
       - run: npm ci
+      - name: Install WebP encoder
+        run: sudo apt-get update -q && sudo apt-get install -y -q webp
 
       - name: Fetch contribution calendar
         run: npm run fetch
