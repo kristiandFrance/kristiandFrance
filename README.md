@@ -53,14 +53,6 @@ Mostly engine systems, gameplay, AI and performance.
 
 <p align="center"><sub><code>CONTRIBUTION TOPOLOGY // ENGINEERING ACTIVITY FIELD</code> &nbsp;·&nbsp; <a href="https://kristiandfrance.github.io/kristiandFrance/">explore it in 3D</a></sub></p>
 
-<!-- SNAKE: kept until the topology image above is confirmed live; delete this block after. -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-light.svg" />
-  <img src="https://raw.githubusercontent.com/kristiandFrance/kristiandFrance/output/snake-dark.svg" width="100%" alt="A snake eating my contribution graph" />
-</picture>
-<!-- /SNAKE -->
-
 <br />
 
 <a href="https://kdfr.nz"><img src="./assets/footer.svg" width="100%" alt="Taking things apart to see why they were built that way." /></a>
